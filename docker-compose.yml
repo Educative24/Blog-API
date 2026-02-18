@@ -1,0 +1,34 @@
+
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: blog_db
+      POSTGRES_USER: blog_user
+      POSTGRES_PASSWORD: password123
+    ports:
+      - "5434:5432"  
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blog_user -d blog_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://blog_user:password123@db:5432/blog_db
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app  # Hot-reload в development
+
+volumes:
+  postgres_data:
